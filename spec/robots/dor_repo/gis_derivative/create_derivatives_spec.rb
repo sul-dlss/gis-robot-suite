@@ -565,12 +565,9 @@ RSpec.describe Robots::DorRepo::GisDerivative::CreateDerivatives do
         )
       end
 
-      it 'creates a FlatGeoBuf' do
-        expect(fgb_file_path).to exist
-      end
-
-      it 'creates a PMTiles archive' do
-        expect(pmtiles_file_path).to exist
+      it 'does not create a FlatGeoBuf or PMTiles archive' do
+        expect(fgb_file_path).not_to exist
+        expect(pmtiles_file_path).not_to exist
       end
 
       it 'creates a JP2 thumbnail' do
@@ -580,9 +577,8 @@ RSpec.describe Robots::DorRepo::GisDerivative::CreateDerivatives do
       it 'updates structural metadata' do
         expect(object_client).to have_received(:update) do |params:|
           new_contains = params.structural.contains.first.structural.contains
-          expect(new_contains.count).to eq 4
-          expect(new_contains.map(&:use)).to eq [nil, 'derivative', 'derivative', 'thumbnail']
-          expect(new_contains.map(&:hasMimeType)).to contain_exactly('application/geo+json', 'application/vnd.fgb', 'application/vnd.pmtiles', 'image/jp2')
+          expect(new_contains.map(&:use)).to eq [nil, 'thumbnail']
+          expect(new_contains.map(&:hasMimeType)).to eq ['application/geo+json', 'image/jp2']
           jp2_file = new_contains.find { |f| f.use == 'thumbnail' }
           expect(jp2_file.presentation.height).to eq 512
           expect(jp2_file.presentation.width).to eq 512
@@ -685,11 +681,11 @@ RSpec.describe Robots::DorRepo::GisDerivative::CreateDerivatives do
         Pathname(Dir.mktmpdir).join('content').tap do |dir|
           dir.mkpath
           FileUtils.cp(Dir.glob("spec/fixtures/workspace/cc/044/gt/0726/#{bare_druid}/content/#{layer_name}.*"), dir)
-          FileUtils.cp('spec/fixtures/workspace/yt/111/kw/1413/yt111kw1413/content/' \
-                       'samTrans_bus_routes_20151021_shapes_20260406.geojson', dir / 'index_map.geojson')
+          FileUtils.cp(Dir.glob("spec/fixtures/workspace/cq/376/yf/4339/cq376yf4339/content/#{other_layer_name}.*"), dir)
         end
       end
-      let(:files) { [shapefile_master, geojson_master] }
+      let(:other_layer_name) { 'BIO_CA_Mammal_Pinnipeds_Haulouts_MLPAcompilation' }
+      let(:files) { [shapefile_master, other_shapefile_master] }
       let(:shapefile_master) do
         Cocina::Models::File.new(
           type: 'https://cocina.sul.stanford.edu/models/file',
@@ -702,15 +698,15 @@ RSpec.describe Robots::DorRepo::GisDerivative::CreateDerivatives do
           administrative: { publish: true, sdrPreserve: true, shelve: true }
         )
       end
-      let(:geojson_master) do
+      let(:other_shapefile_master) do
         Cocina::Models::File.new(
           type: 'https://cocina.sul.stanford.edu/models/file',
-          externalIdentifier: "https://cocina.sul.stanford.edu/file/#{bare_druid}-#{bare_druid}_1/index_map.geojson",
-          label: 'index_map.geojson',
-          filename: 'index_map.geojson',
+          externalIdentifier: "https://cocina.sul.stanford.edu/file/#{bare_druid}-#{bare_druid}_1/#{other_layer_name}.shp",
+          label: "#{other_layer_name}.shp",
+          filename: "#{other_layer_name}.shp",
           size: 100,
           version: 2,
-          hasMimeType: 'application/geo+json',
+          hasMimeType: 'application/vnd.shp',
           administrative: { publish: true, sdrPreserve: true, shelve: true }
         )
       end
@@ -722,7 +718,7 @@ RSpec.describe Robots::DorRepo::GisDerivative::CreateDerivatives do
           derivatives = params.structural.contains.first.structural.contains
                               .select { |file| file.use == 'derivative' }
           expect(derivatives.map(&:filename)).to contain_exactly(
-            "#{layer_name}.fgb", "#{layer_name}.pmtiles", 'index_map.fgb', 'index_map.pmtiles'
+            "#{layer_name}.fgb", "#{layer_name}.pmtiles", "#{other_layer_name}.fgb", "#{other_layer_name}.pmtiles"
           )
         end
       end
