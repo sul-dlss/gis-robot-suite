@@ -41,5 +41,17 @@ module GisRobotSuite
     def crosses_antimeridian?
       west > east
     end
+
+    # One bound as fixed-point decimal degrees, for writing into metadata.
+    #
+    # Float#to_s writes anything under 0.0001 in scientific notation, e.g. 2.3e-06, which ISO 19139's
+    # gco:Decimal (xs:decimal) does not allow. Reprojection leaves values like that for edges on the
+    # equator or the prime meridian. Seven places is about a centimetre; trailing zeros are dropped.
+    #
+    # @param bound [Symbol] :west, :east, :north or :south
+    # @return [String]
+    def formatted(bound)
+      format('%.7f', to_h.fetch(bound)).sub(/\.?0+\z/, '').sub(/\A-0\z/, '0')
+    end
   end
 end

@@ -100,7 +100,7 @@ module GisRobotSuite
 
     # extentTypeCode true states that the box includes the data, rather than excludes it.
     def geographic_element
-      bounds = BOUNDS.map { |key, name| element(name, gmd, element('Decimal', gco, text: bounding_box.public_send(key).to_s)) }
+      bounds = BOUNDS.map { |key, name| element(name, gmd, element('Decimal', gco, text: bounding_box.formatted(key))) }
 
       element('geographicElement', gmd,
               element('EX_GeographicBoundingBox', gmd,

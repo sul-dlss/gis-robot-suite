@@ -26,7 +26,7 @@ module GisRobotSuite
     def apply
       logger&.info("writing bounding box #{bounding_box.to_h} into #{fgdc_file.basename}")
       bounding.xpath(BOUNDS.values.join('|')).each(&:remove)
-      BOUNDS.reverse_each { |key, name| bounding.prepend_child(element(name, bounding_box.public_send(key).to_s)) }
+      BOUNDS.reverse_each { |key, name| bounding.prepend_child(element(name, bounding_box.formatted(key))) }
 
       fgdc_file.write(fgdc_ng.to_xml(indent: 2))
       fgdc_file

@@ -24,7 +24,7 @@ RSpec.describe GisRobotSuite::FgdcBoundingBox do
 
     it 'replaces it with the one computed from the data, west greater than east' do
       expect(bounding_coordinates).to include(
-        'westbc' => '169.5207977294923', 'eastbc' => '-143.0662994384765', 'northbc' => '4.69949197769165', 'southbc' => '-17.852113723754883'
+        'westbc' => '169.5207977', 'eastbc' => '-143.0662994', 'northbc' => '4.699492', 'southbc' => '-17.8521137'
       )
       expect(fgdc_ng.xpath('//westbc').size).to eq 1
     end

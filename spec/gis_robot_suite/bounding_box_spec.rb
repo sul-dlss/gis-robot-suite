@@ -19,6 +19,32 @@ RSpec.describe GisRobotSuite::BoundingBox do
     end
   end
 
+  describe '#formatted' do
+    {
+      -2.3e-06 => '-0.0000023',
+      9.999e-05 => '0.0001',
+      1.0e-12 => '0',
+      -1.0e-12 => '0',
+      -0.0 => '0',
+      -122.123456789 => '-122.1234568',
+      -122.5 => '-122.5',
+      100.0 => '100',
+      179.99999999999997 => '180'
+    }.each do |degrees, expected|
+      it "writes #{degrees.inspect} as #{expected}" do
+        box = described_class.new(west: degrees, east: 180.0, north: 10.0, south: -10.0)
+
+        expect(box.formatted(:west)).to eq expected
+      end
+    end
+
+    it 'rejects anything but a bound' do
+      box = described_class.new(west: 10.0, east: 20.0, north: 5.0, south: -5.0)
+
+      expect { box.formatted(:crosses_antimeridian?) }.to raise_error(KeyError)
+    end
+  end
+
   describe '.from_data' do
     subject(:bounding_box) { described_class.from_data(rootdir:, esri_ng: Nokogiri::XML('<metadata/>'), logger:, bare_druid:) }
 

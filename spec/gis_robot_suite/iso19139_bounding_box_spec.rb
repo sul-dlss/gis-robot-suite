@@ -4,7 +4,8 @@ require 'spec_helper'
 
 RSpec.describe GisRobotSuite::Iso19139BoundingBox do
   let(:namespaces) { { 'gmd' => 'http://www.isotc211.org/2005/gmd', 'gco' => 'http://www.isotc211.org/2005/gco' } }
-  let(:bounding_box) { GisRobotSuite::BoundingBox.new(west: 169.5207977294923, east: -143.0662994384765, north: 4.69949197769165, south: -17.852113723754883) }
+  # At the seven places BoundingBox#formatted writes, so that reading the record back gives it again
+  let(:bounding_box) { GisRobotSuite::BoundingBox.new(west: 169.5207977, east: -143.0662994, north: 4.699492, south: -17.8521137) }
   let(:workdir) { Dir.mktmpdir }
   let(:iso19139_file) { File.join(workdir, 'test-iso19139.xml') }
   let(:iso19139_ng) { Nokogiri::XML(File.read(iso19139_file)) }
@@ -39,6 +40,14 @@ RSpec.describe GisRobotSuite::Iso19139BoundingBox do
         expect(boxes.first.element_children.map(&:name))
           .to eq %w[extentTypeCode westBoundLongitude eastBoundLongitude southBoundLatitude northBoundLatitude]
         expect(boxes.first.at_xpath('gmd:extentTypeCode/gco:Boolean', namespaces).text).to eq 'true'
+      end
+
+      context 'with a bound so near zero that Ruby would write it in scientific notation' do
+        let(:bounding_box) { GisRobotSuite::BoundingBox.new(west: -2.3e-06, east: 10.0, north: 5.0, south: -5.0) }
+
+        it 'writes it as an xs:decimal, in fixed point' do
+          expect(boxes.first.at_xpath('gmd:westBoundLongitude/gco:Decimal', namespaces).text).to eq '-0.0000023'
+        end
       end
     end
 

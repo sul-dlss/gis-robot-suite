@@ -509,10 +509,10 @@ module GisRobotSuite
 
     def bounding_box_subject
       { structuredValue: [
-          { value: bounding_box.west.to_s, type: 'west' },
-          { value: bounding_box.south.to_s, type: 'south' },
-          { value: bounding_box.east.to_s, type: 'east' },
-          { value: bounding_box.north.to_s, type: 'north' }
+          { value: bounding_box.formatted(:west), type: 'west' },
+          { value: bounding_box.formatted(:south), type: 'south' },
+          { value: bounding_box.formatted(:east), type: 'east' },
+          { value: bounding_box.formatted(:north), type: 'north' }
         ],
         type: 'bounding box coordinates',
         encoding: { value: 'decimal' },
