@@ -36,7 +36,7 @@ RSpec.describe Robots::DorRepo::GisAssembly::ExtractIso19139Metadata do
                   access: { view: 'world', download: 'world' },
                   hasMessageDigests: []
                 }
-              ]
+              ] + existing_files
             }
           }
         ],
@@ -47,6 +47,8 @@ RSpec.describe Robots::DorRepo::GisAssembly::ExtractIso19139Metadata do
     )
   end
   let(:esri_filename) { '' }
+  # Records the object already has beyond the ESRI metadata, as it would after an earlier accession
+  let(:existing_files) { [] }
   let(:cocina_object_access) do
     {
       view: 'world',
@@ -68,6 +70,27 @@ RSpec.describe Robots::DorRepo::GisAssembly::ExtractIso19139Metadata do
   # stubbed unless a context has data to measure.
   let(:bounding_box) { GisRobotSuite::BoundingBox.new(west: 169.5, east: -143.1, north: 4.7, south: -17.9) }
   let(:measure_data) { false }
+
+  # A record left by an earlier accession, whose size and digests describe the file as it was then
+  def stale_record(filename)
+    {
+      type: 'https://cocina.sul.stanford.edu/models/file',
+      externalIdentifier: "https://cocina.sul.stanford.edu/file/stale-#{filename}",
+      label: filename,
+      filename:,
+      size: 1,
+      version: 1,
+      hasMimeType: 'application/xml',
+      use: 'derivative',
+      administrative: { publish: true, sdrPreserve: false, shelve: true },
+      access: { view: 'world', download: 'world' },
+      hasMessageDigests: [{ type: 'md5', digest: 'd41d8cd98f00b204e9800998ecf8427e' }]
+    }
+  end
+
+  def filenames(cocina)
+    cocina.structural.contains.first.structural.contains.map(&:filename)
+  end
 
   # Get rid of any generated XML files
   def cleanup
@@ -107,6 +130,25 @@ RSpec.describe Robots::DorRepo::GisAssembly::ExtractIso19139Metadata do
 
     it 'states the bounding box computed from the data, in place of the one ArcGIS recorded' do
       expect(GisRobotSuite::Iso19139BoundingBox.read(iso19139('WATER_BODY'))).to eq bounding_box
+    end
+
+    it 'adds one record for the ISO 19139 XML document' do
+      expect(object_client).to have_received(:update) do |args|
+        expect(filenames(args[:params])).to eq ['WATER_BODY.shp.xml', 'WATER_BODY-iso19139.xml']
+      end
+    end
+
+    context 'when the object already lists the ISO 19139 XML document' do
+      let(:existing_files) { [stale_record('WATER_BODY-iso19139.xml'), stale_record('WATER_BODY-iso19110.xml')] }
+
+      it 'replaces that record instead of adding a second one' do
+        expect(object_client).to have_received(:update) do |args|
+          expect(filenames(args[:params])).to eq ['WATER_BODY.shp.xml', 'WATER_BODY-iso19110.xml', 'WATER_BODY-iso19139.xml']
+          new_record = args[:params].structural.contains.first.structural.contains.last
+          expect(new_record.externalIdentifier).not_to eq 'https://cocina.sul.stanford.edu/file/stale-WATER_BODY-iso19139.xml'
+          expect(new_record.size).to eq File.size(File.join(staging_dir, 'WATER_BODY-iso19139.xml'))
+        end
+      end
     end
   end
 

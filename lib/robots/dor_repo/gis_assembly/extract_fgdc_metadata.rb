@@ -37,11 +37,6 @@ module Robots
           @staging_dir ||= GisRobotSuite::StagedContent.find!(bare_druid).pathname.to_s
         end
 
-        def updated_cocina_with(output_file)
-          updater = GisRobotSuite::StructuralUpdator.new(cocina_object)
-          updater.add_file(filename: output_file, use: 'derivative', file_set:, mimetype: 'application/xml')
-        end
-
         def file_set
           esri_metadata_path = GisRobotSuite.locate_esri_metadata(File.join(staging_dir, 'content'))
           esri_metadata_filename = File.basename(esri_metadata_path)
