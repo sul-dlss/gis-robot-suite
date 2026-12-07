@@ -744,7 +744,9 @@ module GisRobotSuite
         degrees += 1
         minutes = 0
       end
-      "#{degrees}#{QDEG}" + (minutes > 0 ? "#{minutes}#{QMIN}" : '') + (seconds > 0 ? "#{seconds}#{QSEC}" : '')
+      # Render minutes and seconds as two digits (49°00ʹ06ʺ, 180°00ʹ00ʺ), which
+      # is the most common form in MARC 255 (although there is no actual standard).
+      format("%<degrees>d#{QDEG}%<minutes>02d#{QMIN}%<seconds>02d#{QSEC}", degrees:, minutes:, seconds:)
     end
 
     # Convert to MARC 255 DD into DDMMSS
