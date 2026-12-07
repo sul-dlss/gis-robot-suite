@@ -15,11 +15,33 @@ RSpec.describe GisRobotSuite::DescriptiveMetadataBuilder do
       expect(described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:).send(:dd2ddmmss_abs, -109.758319)).to eq('109°45ʹ30ʺ')
       expect(described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:).send(:dd2ddmmss_abs, 48.999336)).to eq('48°59ʹ58ʺ')
     end
+
+    it 'writes zero minutes as two digits, so that the seconds are not read as minutes' do
+      builder = described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:)
+
+      expect(builder.send(:dd2ddmmss_abs, 49.0015376)).to eq('49°00ʹ06ʺ')
+      expect(builder.send(:dd2ddmmss_abs, -18.0019)).to eq('18°00ʹ07ʺ')
+    end
+
+    it 'writes out zero minutes and seconds in full' do
+      builder = described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:)
+
+      expect(builder.send(:dd2ddmmss_abs, 180.0)).to eq('180°00ʹ00ʺ')
+      expect(builder.send(:dd2ddmmss_abs, 56.25)).to eq('56°15ʹ00ʺ')
+    end
+
+    it 'carries seconds that round up to 60 into the minutes and degrees' do
+      builder = described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:)
+
+      expect(builder.send(:dd2ddmmss_abs, 48.99999)).to eq('49°00ʹ00ʺ')
+      expect(builder.send(:dd2ddmmss_abs, 30.0166666)).to eq('30°01ʹ00ʺ')
+    end
   end
 
   describe '.to_coordinates_ddmmss' do
     it 'converts MARC to DDMMSS' do
-      expect(described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:).send(:to_coordinates_ddmmss, [-180, 180, 90, -90])).to eq('W 180°--E 180°/N 90°--S 90°')
+      expect(described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:).send(:to_coordinates_ddmmss, [-180, 180, 90, -90]))
+        .to eq('W 180°00ʹ00ʺ--E 180°00ʹ00ʺ/N 90°00ʹ00ʺ--S 90°00ʹ00ʺ')
       expect(described_class.new(cocina_model:, bare_druid:, iso19139_ng:, logger:).send(:to_coordinates_ddmmss,
                                                                                          [-109.758319, -88.990844,
                                                                                           48.999336, 29.423028])).to eq('W 109°45ʹ30ʺ--W 88°59ʹ27ʺ/N 48°59ʹ58ʺ--N 29°25ʹ23ʺ')
@@ -230,7 +252,7 @@ RSpec.describe GisRobotSuite::DescriptiveMetadataBuilder do
       context 'when the record states one bounding box, as extract-iso19139-metadata writes' do
         it 'returns it as map coordinates' do
           expect(builder.send(:coordinates_subjects)).to eq(
-            { value: 'W 158°1ʹ3ʺ--W 65°35ʹ41ʺ/N 64°51ʹ16ʺ--N 18°7ʺ', type: 'map coordinates' }
+            { value: 'W 158°01ʹ03ʺ--W 65°35ʹ41ʺ/N 64°51ʹ16ʺ--N 18°00ʹ07ʺ', type: 'map coordinates' }
           )
         end
 
