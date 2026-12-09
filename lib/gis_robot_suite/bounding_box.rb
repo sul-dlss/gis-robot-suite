@@ -31,8 +31,11 @@ module GisRobotSuite
     end
 
     def initialize(west:, east:, north:, south:)
-      unless north >= south && [west, east].all? { |longitude| longitude.between?(-180, 180) }
-        raise ArgumentError, "invalid bounding box: is not (#{north} >= #{south} and #{west}, #{east} within [-180, 180])"
+      north, south = [north, south].map { |latitude| clamp_latitude(latitude) }
+      unless north >= south && [north, south].all? { |latitude| latitude.between?(-90, 90) } &&
+             [west, east].all? { |longitude| longitude.between?(-180, 180) }
+        raise ArgumentError, "invalid bounding box: is not (#{north} >= #{south} within [-90, 90] " \
+                             "and #{west}, #{east} within [-180, 180])"
       end
 
       super
@@ -52,6 +55,18 @@ module GisRobotSuite
     # @return [String]
     def formatted(bound)
       format('%.7f', to_h.fetch(bound)).sub(/\.?0+\z/, '').sub(/\A-0\z/, '0')
+    end
+
+    private
+
+    # World layers deposited in WGS84 can reach a hair beyond a pole, such as 90.0000002,
+    # which will throw errors (in addition to being impossible). This isn't a GDAL
+    # artifact or bug, it's actually stored in the Shapefile header in some older ESRI data.
+    # 0.00001° is a little over a meter; anything that small can be ignored and the value
+    # coerced to 90. If it's more than that there's probably something else at work like
+    # a bad CRS value; we should let it error so we can investigate.
+    def clamp_latitude(latitude)
+      (latitude.abs - 90).between?(0, 1e-5) ? latitude.clamp(-90.0, 90.0) : latitude
     end
   end
 end
