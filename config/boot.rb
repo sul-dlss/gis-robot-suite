@@ -8,6 +8,4 @@ loader = Zeitwerk::Loader.new
 loader.push_dir(File.absolute_path("#{__FILE__}/../../lib"))
 loader.setup
 
-boot = LyberCore::Boot.new(__dir__)
-boot.boot_config
-boot.perform
+LyberCore::Boot.up(__dir__)
