@@ -87,6 +87,17 @@ RSpec.describe GisRobotSuite::VectorBoundingBox do
     end
   end
 
+  # Natural Earth's 1:110m land (public domain), whose Antarctica reaches -90.00000000000003
+  context 'when the data reaches a hair beyond a pole' do
+    let(:bare_druid) { 'jf813jm8045' }
+    let(:esri_code) { '4326' }
+
+    it 'stops the bounding box at the pole' do
+      expect(bounding_box.south).to eq(-90.0)
+      expect(bounding_box.north).to be_within(0.0001).of(83.6451)
+    end
+  end
+
   context 'when the shapefile is already in EPSG:4326' do
     let(:bare_druid) { 'cz128vq0535' }
     let(:esri_code) { '4326' }

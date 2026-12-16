@@ -17,6 +17,19 @@ RSpec.describe GisRobotSuite::BoundingBox do
     it 'rejects a longitude outside [-180, 180]' do
       expect { described_class.new(west: 170.0, east: 190.0, north: 5.0, south: -5.0) }.to raise_error(ArgumentError, /invalid bounding box/)
     end
+
+    # see e.g. druid:tx261mb2730 and BoundingBox#clamp_latitude
+    it 'takes a latitude a hair beyond a pole to mean the pole' do
+      box = described_class.new(west: -180.0, east: 180.0, north: 90.00000016763812, south: -90.0000001)
+
+      expect(box.to_h.values_at(:north, :south)).to eq [90.0, -90.0]
+      expect(box.formatted(:north)).to eq '90'
+    end
+
+    it 'rejects a latitude further beyond a pole' do
+      expect { described_class.new(west: 10.0, east: 20.0, north: 90.01, south: 5.0) }.to raise_error(ArgumentError, /invalid bounding box/)
+      expect { described_class.new(west: 10.0, east: 20.0, north: 5.0, south: -91.0) }.to raise_error(ArgumentError, /invalid bounding box/)
+    end
   end
 
   describe '#formatted' do
